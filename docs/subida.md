@@ -30,7 +30,7 @@ aos tutoriais mais antigos:
 - usuário do IAM não entra no console. A permissão mínima vira um **papel**, criado no passo 4;
 - o projeto só aceita a própria região, além dos serviços globais.
 
-Falta ativar o **MFA** (só você): em **Segurança**, primeiro **Adicionar e-mail de recuperação**, depois
+Antes de subir, ative o **MFA**: em **Segurança**, primeiro **Adicionar e-mail de recuperação**, depois
 **Registrar dispositivo**.
 
 Não clique em **Continue com a ativação** (recursos avançados) nem em upgrade: os dois levam ao plano pago.
