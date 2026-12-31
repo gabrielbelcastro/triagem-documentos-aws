@@ -1,0 +1,7 @@
+NOTA DE SERVIÇO (documento fictício, gerado para teste)
+
+Número: 2026-0042
+Emitente: Oficina Exemplo Ltda
+CNPJ: 11.222.333/0001-81
+Data de emissão: 15/12/2026
+Valor total: R$ 1.234,56
