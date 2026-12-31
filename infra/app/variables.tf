@@ -5,13 +5,13 @@ variable "region" {
 }
 
 variable "name" {
-  description = "Prefix of every resource. The deployer policy only allows names starting with triage-docs"
+  description = "Prefix of every resource. The deployer policy only allows names starting with triage-docs-"
   type        = string
   default     = "triage-docs"
 
   validation {
-    condition     = startswith(var.name, "triage-docs")
-    error_message = "The name must start with triage-docs, or the deployer policy will refuse it."
+    condition     = var.name == "triage-docs" || startswith(var.name, "triage-docs-")
+    error_message = "Use triage-docs or a name starting with triage-docs-, or the deployer policy will refuse it."
   }
 }
 

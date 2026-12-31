@@ -111,7 +111,8 @@ resource "aws_lambda_function" "consumer" {
 resource "aws_lambda_event_source_mapping" "documents" {
   event_source_arn = aws_sqs_queue.documents.arn
   function_name    = aws_lambda_function.consumer.arn
-  batch_size       = 10
+  # A model call takes seconds, not milliseconds: ten in a row would not fit in the timeout.
+  batch_size = var.extractor == "bedrock" ? 1 : 10
 
   # Only the messages that failed go back to the queue, not the whole batch.
   function_response_types = ["ReportBatchItemFailures"]

@@ -16,6 +16,9 @@ FIELDS = ("numero", "emitente", "cnpj", "data_emissao", "valor_total")
 VALID = "VALID"
 INVALID = "INVALID"
 
+# No invoice gets near it, and DynamoDB refuses numbers with more than 38 digits.
+MAX_AMOUNT = Decimal("999999999999.99")
+
 _CNPJ_WEIGHTS = (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
 
 
@@ -88,6 +91,8 @@ def validate(raw: dict[str, str | None], today: date) -> Verdict:
             reasons.append("valor_total: not an amount in reais")
         elif amount <= 0:
             reasons.append("valor_total: must be greater than zero")
+        elif amount > MAX_AMOUNT:
+            reasons.append("valor_total: too large to be real")
         else:
             fields["valor_total"] = amount
 

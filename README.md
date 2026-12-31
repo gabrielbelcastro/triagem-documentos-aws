@@ -18,15 +18,25 @@ flowchart LR
 
 ## What has actually run
 
-| | Status |
+**On the real AWS**, on 31 December 2026, in a Free plan account, Region `us-east-2`:
+
+| | Result |
 |---|---|
-| Python code and the whole flow, S3 to API | 50 tests pass on [moto](https://github.com/getmoto/moto), which **simulates** AWS |
-| The SQS → Lambda trigger | Simulated by about 30 lines in `tests/conftest.py`; the real one is AWS's |
-| Terraform files | `fmt` and `validate` pass. `apply` and `destroy` of the application ran against a local moto server, without the public Powertools layer and the redrive allow policy, which moto does not support |
-| Budget stack | `validate` passes; moto does not implement what `apply` needs |
-| Deployer role | Created, assumed and destroyed on moto, which does not enforce permissions. Every action name was checked against the AWS service reference; never used in an account |
-| Bedrock extractor | Tested against stubbed answers; no real model call |
-| **Real AWS** | **Not deployed yet** |
+| Deploy with Terraform | Budget, deployer role and the 28 resources of the application. A second `plan` found no differences |
+| Deployer role | Deployed the application. The first `apply` stopped on one missing permission, `apigateway:TagResource`, which the simulator does not check |
+| `scripts/smoke_test.py` | A valid invoice came back from the API as `VALID`, a bad one as `INVALID` with its three reasons, and the repeated file did not change the record; the function log shows it as `DUPLICATE`. An unsigned call got 403 |
+| `scripts/smoke_test.py --dlq` | A broken message failed 5 times and landed in the dead-letter queue. The alarm went off and its email arrived |
+
+It is a demonstration with a handful of files, not a production workload.
+
+**Only simulated:** 51 automated tests. 16 of them run the pipeline and the API on
+[moto](https://github.com/getmoto/moto), including what is hard to provoke on the real thing, such as two
+workers racing for the same document. In them, the SQS → Lambda trigger is about 30 lines of
+`tests/conftest.py`. The others check the rules, the Bedrock extractor with stubbed answers and the
+infrastructure files.
+
+**Never run for real:** the Bedrock extractor, tested only against stubbed answers, and `destroy`, which
+ran on moto.
 
 ## Run the tests
 
@@ -50,7 +60,7 @@ uv run pytest -q
 | Extractor behind an interface | Rules by default: free and predictable. Claude on Amazon Bedrock is one setting away, and its answer goes through the same validation |
 | Terraform instead of AWS SAM | It covers the budget and the alarms with the same tool, and works outside AWS. The cost is packaging the function and keeping the state file myself |
 | Budget in its own stack | It exists before anything that can spend, and survives `destroy` |
-| A role for the deploy | The console login of the account is an administrator. It creates the budget and this role; the application goes up with the role, limited to names starting with `triage-docs` |
+| A role for the deploy | The console login of the account is an administrator. It creates the budget and this role; the application goes up with the role, limited to names starting with `triage-docs-`, except for API Gateway (see Limits) |
 
 ## Limits
 
@@ -59,6 +69,10 @@ uv run pytest -q
 - Two different files uploaded at the same moment under the same name: the bucket is not versioned,
   so only the last one is read.
 - Only plain text files. A PDF or a photo would need OCR before the extractor.
+- A file above 256 KB is refused without being read, so its id comes from the name and the ETag: the
+  same large file under two names gives two `INVALID` records.
+- API Gateway identifies an API by a random id, not by name, so the deployer role can change any HTTP
+  API in the Region. A shared account would need tags as a condition.
 - The Terraform state is local, which is fine for one person and wrong for a team.
 - The deployer can create roles and functions with the `triage-docs-` prefix, so it could grant itself
   more through a function. A shared account would need a permissions boundary.
@@ -82,5 +96,6 @@ destroy, and the cost with its sources.
 
 Triagem de documentos sem servidor na AWS: o arquivo entra no S3, passa por uma fila SQS, uma Lambda
 em Python extrai e valida os campos e grava no DynamoDB sem duplicar. A consulta é por API assinada.
-O que falha cinco vezes vai para uma fila separada e dispara um alarme. Até aqui tudo rodou
-**simulado**, com 50 testes; ainda não foi publicado em uma conta AWS.
+O que falha cinco vezes vai para uma fila separada e dispara um alarme. Rodou em uma
+conta AWS de verdade em 31/12/2026, com arquivos fictícios, e tem 51 testes automáticos. A extração por
+IA (Bedrock) ainda só foi testada com respostas simuladas.

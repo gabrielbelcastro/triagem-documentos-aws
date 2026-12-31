@@ -94,15 +94,16 @@ def main() -> None:
     print("ok  the same content under another name did not change the record")
 
     if args.dlq:
-        sqs.send_message(QueueUrl=out["queue_url"], MessageBody="not json: smoke test")
-        print("..  broken message sent; 5 attempts, 3 minutes apart")
         name = "ApproximateNumberOfMessages"
 
-        def in_dlq() -> bool:
+        def dead_letters() -> int:
             reply = sqs.get_queue_attributes(QueueUrl=out["dead_letter_queue_url"], AttributeNames=[name])
-            return int(reply["Attributes"][name]) > 0
+            return int(reply["Attributes"][name])
 
-        wait_for(in_dlq, 25 * 60, every=30)
+        before = dead_letters()  # an older message in there must not count as this one
+        sqs.send_message(QueueUrl=out["queue_url"], MessageBody="not json: smoke test")
+        print("..  broken message sent; 5 attempts, 3 minutes apart")
+        wait_for(lambda: dead_letters() > before, 25 * 60, every=30)
         print("ok  the message is in the dead-letter queue; the alarm email should arrive in minutes")
 
 

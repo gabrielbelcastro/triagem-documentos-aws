@@ -46,7 +46,12 @@ def reply(*blocks):
     }
 
 
-REQUEST = {"modelId": DEFAULT_MODEL, "messages": ANY, "inferenceConfig": ANY}
+REQUEST = {
+    "modelId": DEFAULT_MODEL,
+    "messages": ANY,
+    "inferenceConfig": ANY,
+    "additionalModelRequestFields": {"thinking": {"type": "disabled"}},
+}
 
 
 def test_bedrock_answer_becomes_fields(bedrock):

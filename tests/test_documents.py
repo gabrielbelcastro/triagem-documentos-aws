@@ -36,6 +36,7 @@ def test_valid_document_gets_typed_fields():
         ("data_emissao", "01/01/2027", "data_emissao: in the future"),
         ("valor_total", "1,234.56", "valor_total: not an amount in reais"),
         ("valor_total", "R$ 0,00", "valor_total: must be greater than zero"),
+        ("valor_total", "9" * 39, "valor_total: too large to be real"),
     ],
 )
 def test_each_rule_reports_its_reason(field, value, reason):

@@ -1,7 +1,6 @@
 # Subir na AWS de verdade
 
-> A conta existe desde 31/12/2026, no plano Free, em Ohio (`us-east-2`). Nada foi publicado nela ainda.
-> Preços e regras conferidos no mesmo dia.
+> Feito em 31/12/2026, numa conta do plano Free em Ohio (`us-east-2`). Preços e regras conferidos no mesmo dia.
 
 ## Quanto custa
 
@@ -42,8 +41,14 @@ Precisa do AWS CLI 2.32 ou mais novo e do Terraform 1.10 ou mais novo. O login a
 escolhe o projeto. A credencial é temporária; não crie access key.
 
 ```powershell
-aws login --profile signin --region us-east-2
+aws configure set region us-east-2 --profile signin
 ```
+
+```powershell
+aws login --profile signin
+```
+
+No fim ele oferece configurar um complemento para agentes de IA; não é preciso (`n`).
 
 O Terraform lê essa sessão por um segundo perfil (só na primeira vez):
 
@@ -76,7 +81,7 @@ terraform -chdir=infra/budget apply
 ## 4. O papel com permissão mínima
 
 Último passo feito como administrador. Cria o papel `deployer-triage-docs`, que só mexe no que começa
-com `triage-docs`.
+com `triage-docs-`. A exceção é o API Gateway, que não filtra por nome: lá ele alcança qualquer API HTTP da região.
 
 ```powershell
 terraform -chdir=infra/access init
@@ -140,7 +145,20 @@ uv run python scripts/smoke_test.py --dlq
 
 ## 7. Destruir
 
-Apaga tudo da aplicação, com os arquivos e os registros. O alerta de gasto fica.
+Apaga tudo da aplicação, com os arquivos e os registros. Ficam o alerta de gasto e o papel
+`deployer-triage-docs`, que não custam nada. Em um terminal novo, entre de novo e refaça as variáveis:
+
+```powershell
+aws login --profile signin
+```
+
+```powershell
+$env:AWS_PROFILE = 'triagem'
+```
+
+```powershell
+$env:TF_VAR_alert_email = 'seu-email@exemplo.com'
+```
 
 ```powershell
 terraform -chdir=infra/app destroy
@@ -149,10 +167,10 @@ terraform -chdir=infra/app destroy
 O arquivo `terraform.tfstate` fica só neste computador. Não o apague antes do `destroy`: sem ele o
 Terraform não sabe o que remover.
 
-## O que pode dar errado na primeira vez
+## O que pode dar errado
 
-- **`AccessDenied`**: a política de permissão nunca rodou em uma conta. A mensagem diz a ação que
-  faltou; acrescente só ela em `infra/deployer-policy.json` e repita o `apply` do passo 4 com o perfil
+- **`AccessDenied`**: na primeira subida faltou só `apigateway:TagResource`, já incluída. Se aparecer
+  outra, a mensagem diz a ação que faltou; acrescente só ela em `infra/deployer-policy.json` e repita o `apply` do passo 4 com o perfil
   `triagem-admin`.
 - **Layer do Powertools não encontrada**: troque `powertools_layer_version` pela versão da
   [página oficial](https://docs.aws.amazon.com/powertools/python/latest/getting-started/install/).

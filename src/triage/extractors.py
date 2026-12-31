@@ -70,6 +70,9 @@ class BedrockExtractor:
                 {"role": "user", "content": [{"text": _PROMPT.format(fields=", ".join(FIELDS), text=text)}]}
             ],
             inferenceConfig={"maxTokens": 2000},
+            # Haiku 5.5 thinks by default, and thinking counts towards maxTokens. Copying five fields
+            # does not need it.
+            additionalModelRequestFields={"thinking": {"type": "disabled"}},
         )
         # Thinking blocks may come before the answer, so pick the text blocks by name.
         answer = "".join(block.get("text", "") for block in response["output"]["message"]["content"])
