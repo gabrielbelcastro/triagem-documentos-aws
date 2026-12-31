@@ -20,11 +20,11 @@ flowchart LR
 
 | | Status |
 |---|---|
-| Python code and the whole flow, S3 to API | 48 tests pass on [moto](https://github.com/getmoto/moto), which **simulates** AWS |
+| Python code and the whole flow, S3 to API | 50 tests pass on [moto](https://github.com/getmoto/moto), which **simulates** AWS |
 | The SQS → Lambda trigger | Simulated by about 30 lines in `tests/conftest.py`; the real one is AWS's |
 | Terraform files | `fmt` and `validate` pass. `apply` and `destroy` of the application ran against a local moto server, without the public Powertools layer and the redrive allow policy, which moto does not support |
 | Budget stack | `validate` passes; moto does not implement what `apply` needs |
-| Deployer policy | Every action name checked against the AWS service reference; never used in an account |
+| Deployer role | Created, assumed and destroyed on moto, which does not enforce permissions. Every action name was checked against the AWS service reference; never used in an account |
 | Bedrock extractor | Tested against stubbed answers; no real model call |
 | **Real AWS** | **Not deployed yet** |
 
@@ -50,6 +50,7 @@ uv run pytest -q
 | Extractor behind an interface | Rules by default: free and predictable. Claude on Amazon Bedrock is one setting away, and its answer goes through the same validation |
 | Terraform instead of AWS SAM | It covers the budget and the alarms with the same tool, and works outside AWS. The cost is packaging the function and keeping the state file myself |
 | Budget in its own stack | It exists before anything that can spend, and survives `destroy` |
+| A role for the deploy | The console login of the account is an administrator. It creates the budget and this role; the application goes up with the role, limited to names starting with `triage-docs` |
 
 ## Limits
 
@@ -82,4 +83,4 @@ destroy, and the cost with its sources.
 Triagem de documentos sem servidor na AWS: o arquivo entra no S3, passa por uma fila SQS, uma Lambda
 em Python extrai e valida os campos e grava no DynamoDB sem duplicar. A consulta é por API assinada.
 O que falha cinco vezes vai para uma fila separada e dispara um alarme. Até aqui tudo rodou
-**simulado**, com 48 testes; ainda não foi publicado em uma conta AWS.
+**simulado**, com 50 testes; ainda não foi publicado em uma conta AWS.

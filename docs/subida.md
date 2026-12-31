@@ -1,11 +1,11 @@
 # Subir na AWS de verdade
 
-> Ainda não foi feito. Os passos 1 e 2 são só seus: conta, cartão, senha e 2FA.
-> Preços e regras conferidos em 31/12/2026.
+> A conta existe desde 31/12/2026, no plano Free, em Ohio (`us-east-2`). Nada foi publicado nela ainda.
+> Preços e regras conferidos no mesmo dia.
 
 ## Quanto custa
 
-1.000 documentos e 2.000 consultas por mês, em `us-east-1` (Virgínia), dólar PTAX de venda a R$ 5,6768:
+1.000 documentos e 2.000 consultas por mês, em `us-east-2` (Ohio), dólar PTAX de venda a R$ 5,6768:
 
 | Situação | Por mês |
 |---|---|
@@ -22,53 +22,44 @@ consulta o tempo todo (US$ 0,26, supondo 5 leitores), e os dois alarmes (US$ 0,2
 ou até o crédito acabar; então a conta fecha sem cobrar. Vale só para quem nunca teve conta AWS.
 Não ative o AWS Organizations nem o IAM Identity Center: isso muda a conta para o plano pago.
 
-## 1. Criar a conta (você)
+## 1. A conta
 
-1. Abra <https://aws.amazon.com/free/> e clique em criar conta.
-2. Escolha o plano **Free**. A AWS diz que a maioria das contas novas não precisa de cartão, mas pode
-   pedir para confirmar a identidade.
-3. Entre como root, abra **Security credentials** e ative o **MFA**.
+Foi criada pelo cadastro novo da AWS, em que cada conta é um **projeto**. Muda três coisas em relação
+aos tutoriais mais antigos:
 
-## 2. Criar o usuário de trabalho (você, como root)
+- não existe usuário root: o dono é o login pessoal (AWS Builder ID), que é administrador;
+- usuário do IAM não entra no console. A permissão mínima vira um **papel**, criado no passo 4;
+- o projeto só aceita a própria região, além dos serviços globais.
 
-O root não é usado no dia a dia. No console, em **IAM**:
+Falta ativar o **MFA** (só você): em **Segurança**, primeiro **Adicionar e-mail de recuperação**, depois
+**Registrar dispositivo**.
 
-1. **Policies → Create policy → JSON**: cole `infra/deployer-policy.json`. Nome: `triage-docs-deployer`.
-2. **Users → Create user**: nome `gabriel-deploy`, com acesso ao console.
-3. Anexe duas políticas: `triage-docs-deployer` e `SignInLocalDevelopmentAccess`.
-4. No usuário criado, em **Security credentials**, ative o **MFA**.
-5. Não crie access key. O login abaixo usa credencial temporária, de até 12 horas.
+Não clique em **Continue com a ativação** (recursos avançados) nem em upgrade: os dois levam ao plano pago.
 
-## 3. Entrar pelo terminal
+## 2. Entrar pelo terminal
 
-Precisa do AWS CLI 2.32 ou mais novo e do Terraform 1.10 ou mais novo. O login abre o navegador:
-entre com `gabriel-deploy`.
+Precisa do AWS CLI 2.32 ou mais novo e do Terraform 1.10 ou mais novo. O login abre o navegador, e você
+escolhe o projeto. A credencial é temporária; não crie access key.
 
 ```powershell
-aws login --profile signin --region us-east-1
+aws login --profile signin --region us-east-2
 ```
 
 O Terraform lê essa sessão por um segundo perfil (só na primeira vez):
 
 ```powershell
-aws configure set credential_process "aws configure export-credentials --profile signin --format process" --profile triagem
+aws configure set credential_process "aws configure export-credentials --profile signin --format process" --profile triagem-admin
 ```
 
 ```powershell
-$env:AWS_PROFILE = 'triagem'
+$env:AWS_PROFILE = 'triagem-admin'
 ```
 
 ```powershell
 $env:TF_VAR_alert_email = 'seu-email@exemplo.com'
 ```
 
-O resultado deste comando tem de terminar em `user/gabriel-deploy`, nunca em `root`:
-
-```powershell
-aws sts get-caller-identity
-```
-
-## 4. Primeiro recurso: o alerta de gasto
+## 3. Primeiro recurso: o alerta de gasto
 
 Orçamento de US$ 5 por mês (R$ 28). Avisa em US$ 1, em US$ 4 e quando a previsão passa de US$ 5. Conta
 o gasto antes do crédito; sem isso o crédito esconderia o consumo. **É aviso, não trava.** O orçamento
@@ -82,7 +73,42 @@ terraform -chdir=infra/budget init
 terraform -chdir=infra/budget apply
 ```
 
-Confira em **Billing → Budgets**, como root, antes de seguir.
+## 4. O papel com permissão mínima
+
+Último passo feito como administrador. Cria o papel `deployer-triage-docs`, que só mexe no que começa
+com `triage-docs`.
+
+```powershell
+terraform -chdir=infra/access init
+```
+
+```powershell
+terraform -chdir=infra/access apply
+```
+
+O perfil `triagem` passa a usar esse papel (só na primeira vez):
+
+```powershell
+aws configure set role_arn (terraform -chdir=infra/access output -raw role_arn) --profile triagem
+```
+
+```powershell
+aws configure set source_profile triagem-admin --profile triagem
+```
+
+```powershell
+aws configure set region us-east-2 --profile triagem
+```
+
+```powershell
+$env:AWS_PROFILE = 'triagem'
+```
+
+O resultado deste comando tem de conter `assumed-role/deployer-triage-docs`:
+
+```powershell
+aws sts get-caller-identity
+```
 
 ## 5. Subir
 
@@ -126,15 +152,17 @@ Terraform não sabe o que remover.
 ## O que pode dar errado na primeira vez
 
 - **`AccessDenied`**: a política de permissão nunca rodou em uma conta. A mensagem diz a ação que
-  faltou; acrescente só ela em `infra/deployer-policy.json` e atualize a política no console.
+  faltou; acrescente só ela em `infra/deployer-policy.json` e repita o `apply` do passo 4 com o perfil
+  `triagem-admin`.
 - **Layer do Powertools não encontrada**: troque `powertools_layer_version` pela versão da
   [página oficial](https://docs.aws.amazon.com/powertools/python/latest/getting-started/install/).
 - **Bedrock**: não confirmei se o plano Free libera modelos da Anthropic. Comece com `rules`.
 
 ## Fontes
 
-- Preços: lista pública da AWS, `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<Serviço>/current/us-east-1/index.json`
+- Preços: lista pública da AWS, `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<Serviço>/current/us-east-2/index.json`
   (publicadas entre 10 e 17/12/2026)
 - Plano Free: <https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html>
+- Conta por projeto: <https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html>
 - Login: <https://docs.aws.amazon.com/signin/latest/userguide/command-line-sign-in.html>
 - Dólar: PTAX do Banco Central, 31/12/2026

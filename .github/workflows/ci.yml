@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        stack: [budget, app]
+        stack: [budget, access, app]
     defaults:
       run:
         working-directory: infra/${{ matrix.stack }}

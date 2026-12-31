@@ -52,9 +52,20 @@ def as_list(value):
 def test_deployer_policy_stays_inside_the_project():
     text = (ROOT / "infra" / "deployer-policy.json").read_text(encoding="utf-8")
     policy = json.loads(text)
-    assert len(json.dumps(policy, separators=(",", ":"))) <= 6144  # limit of a managed policy
+    assert len(json.dumps(policy, separators=(",", ":"))) <= 10240  # limit of the inline policies of a role
     for statement in policy["Statement"]:
         actions = as_list(statement["Action"])
         assert not any(action.endswith(":*") for action in actions), statement["Sid"]
         if statement["Resource"] == "*":  # narrowed by a condition, or a plain listing call
             assert "Condition" in statement or actions == ["logs:DescribeLogGroups"], statement["Sid"]
+
+
+def test_deployer_policy_and_application_use_the_same_region():
+    policy = (ROOT / "infra" / "deployer-policy.json").read_text(encoding="utf-8")
+    assert set(re.findall(r"[a-z]{2}-[a-z]+-\d", policy)) == {app_blocks("variable")["region", "default"]}
+
+
+def test_deployer_cannot_edit_its_own_role():
+    access = (ROOT / "infra" / "access" / "main.tf").read_text(encoding="utf-8")
+    name = re.search(r'resource "aws_iam_role" "deployer" \{\s+name\s+= "([^"]+)"', access)[1]
+    assert not name.startswith("triage-docs")

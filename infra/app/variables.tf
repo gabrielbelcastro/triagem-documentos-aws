@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS region"
+  description = "AWS region. A project-based account only accepts its own; the deployer policy names it too"
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 variable "name" {

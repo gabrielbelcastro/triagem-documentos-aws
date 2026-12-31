@@ -2,12 +2,6 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "SpendingAlert",
-      "Effect": "Allow",
-      "Action": ["budgets:ViewBudget", "budgets:ModifyBudget", "budgets:ListTagsForResource", "budgets:TagResource", "budgets:UntagResource"],
-      "Resource": "arn:aws:budgets::*:budget/triage-docs-*"
-    },
-    {
       "Sid": "UploadBucket",
       "Effect": "Allow",
       "Action": [
@@ -25,7 +19,7 @@
         "sqs:ListQueueTags", "sqs:TagQueue", "sqs:UntagQueue", "sqs:SendMessage", "sqs:ReceiveMessage",
         "sqs:DeleteMessage", "sqs:StartMessageMoveTask", "sqs:ListMessageMoveTasks"
       ],
-      "Resource": "arn:aws:sqs:us-east-1:*:triage-docs-*"
+      "Resource": "arn:aws:sqs:us-east-2:*:triage-docs-*"
     },
     {
       "Sid": "Table",
@@ -35,7 +29,7 @@
         "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource",
         "dynamodb:TagResource", "dynamodb:UntagResource"
       ],
-      "Resource": "arn:aws:dynamodb:us-east-1:*:table/triage-docs-*"
+      "Resource": "arn:aws:dynamodb:us-east-2:*:table/triage-docs-*"
     },
     {
       "Sid": "Functions",
@@ -45,7 +39,7 @@
         "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:AddPermission",
         "lambda:RemovePermission", "lambda:TagResource", "lambda:UntagResource"
       ],
-      "Resource": ["arn:aws:lambda:us-east-1:*:function:triage-docs-*", "arn:aws:lambda:us-east-1:*:event-source-mapping:*"]
+      "Resource": ["arn:aws:lambda:us-east-2:*:function:triage-docs-*", "arn:aws:lambda:us-east-2:*:event-source-mapping:*"]
     },
     {
       "Sid": "QueueTrigger",
@@ -55,13 +49,13 @@
         "lambda:DeleteEventSourceMapping", "lambda:GetEventSourceMapping"
       ],
       "Resource": "*",
-      "Condition": {"ArnLike": {"lambda:FunctionArn": "arn:aws:lambda:us-east-1:*:function:triage-docs-*"}}
+      "Condition": {"ArnLike": {"lambda:FunctionArn": "arn:aws:lambda:us-east-2:*:function:triage-docs-*"}}
     },
     {
       "Sid": "PowertoolsLayer",
       "Effect": "Allow",
       "Action": "lambda:GetLayerVersion",
-      "Resource": "arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-*"
+      "Resource": "arn:aws:lambda:us-east-2:017000801446:layer:AWSLambdaPowertoolsPythonV3-*"
     },
     {
       "Sid": "FunctionRoles",
@@ -91,13 +85,13 @@
       "Sid": "HttpApi",
       "Effect": "Allow",
       "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PATCH", "apigateway:PUT", "apigateway:DELETE"],
-      "Resource": ["arn:aws:apigateway:us-east-1::/apis", "arn:aws:apigateway:us-east-1::/apis/*", "arn:aws:apigateway:us-east-1::/tags/*"]
+      "Resource": ["arn:aws:apigateway:us-east-2::/apis", "arn:aws:apigateway:us-east-2::/apis/*", "arn:aws:apigateway:us-east-2::/tags/*"]
     },
     {
       "Sid": "CallTheApi",
       "Effect": "Allow",
       "Action": "execute-api:Invoke",
-      "Resource": "arn:aws:execute-api:us-east-1:*:*/$default/GET/documents*"
+      "Resource": "arn:aws:execute-api:us-east-2:*:*/$default/GET/documents*"
     },
     {
       "Sid": "AlarmsAndEmail",
@@ -109,7 +103,7 @@
         "sns:Subscribe", "sns:Unsubscribe", "sns:GetSubscriptionAttributes", "sns:SetSubscriptionAttributes",
         "sns:ListSubscriptionsByTopic", "sns:ListTagsForResource", "sns:TagResource", "sns:UntagResource"
       ],
-      "Resource": ["arn:aws:cloudwatch:us-east-1:*:alarm:triage-docs-*", "arn:aws:sns:us-east-1:*:triage-docs-*"]
+      "Resource": ["arn:aws:cloudwatch:us-east-2:*:alarm:triage-docs-*", "arn:aws:sns:us-east-2:*:triage-docs-*"]
     },
     {
       "Sid": "Logs",
@@ -118,7 +112,7 @@
         "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:FilterLogEvents",
         "logs:GetLogEvents", "logs:ListTagsForResource", "logs:TagResource", "logs:UntagResource"
       ],
-      "Resource": "arn:aws:logs:us-east-1:*:log-group:/aws/lambda/triage-docs-*"
+      "Resource": "arn:aws:logs:us-east-2:*:log-group:/aws/lambda/triage-docs-*"
     },
     {
       "Sid": "ListingWithoutResourceFilter",
